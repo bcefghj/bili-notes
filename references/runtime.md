@@ -4,7 +4,7 @@
 
 本技能的方法和模板可由兼容 Agent Skills 的宿主读取。普通聊天网页能否执行附带 Python、访问 B站音频、写文件和编译 LaTeX，取决于该产品与账号实际开放的工具；本仓库尚未完成豆包网页版端到端验证。
 
-开始处理时确认：完整发言材料是否可得；能否取原片静帧；能否执行脚本和保存文件；能否编译 PDF 并看到逐页预览。按实际能力推进。已有完整字幕时可跳过 ASR；用户已提供截图时可复用。只有简介时不能补写访谈。
+开始处理时按 [quick-path.md](quick-path.md) 确认完整发言材料、原片静帧、文件生成与逐页预览能力。可运行 `scripts/preflight.py` 检查当前 Python 环境及 PATH；它不会扫描其他环境，也不能盘点宿主原生工具。已有完整字幕时跳过 ASR；用户已提供截图时可复用。只有简介时不能补写访谈。
 
 本机验证环境是 macOS Apple Silicon，Conda 环境为 `latex-pdf` 与 `asr-mlx`。MLX 转写需要兼容的 Apple Silicon，不能假设云端或 Linux 有同样能力。其他宿主可使用已有字幕或其他 ASR 生成下面的时间段格式，再复用导出、编辑与编译流程。替代 ASR 需要单独验证。
 
@@ -87,4 +87,23 @@ python <技能目录>/scripts/render_notes.py /实际路径/episode
 python <技能目录>/scripts/build.py /实际路径/episode --tectonic /实际路径/tectonic
 ```
 
-生成器当前以一章一页、精简版三页为起点；`source/*.tex` 与 `episode.json` 可继续人工调整。不要为了固定页数删掉必要案例，或用空泛建议填满页面。检查通过后仍需逐页看 `output/review/` 的 PNG。
+固定分页适合短访谈。长访谈可在 notes.json 设置 `"flow": true`，用 `timedpara` 放带秒数的段落，用 `steps` 放三步过程。可用 `overview_index` 选择首页路线，每项写入真实的 chapter_number、seconds 和 index。首次构建传 `--discover-layout`，检查实际页数后用普通构建复核。安装包内 demo/tim-inputs.zip 有完整可运行的连续排版实例。
+
+## 在新环境中复现
+
+通用规格在 environments/，MLX 路径限 Apple Silicon。若希望沿用验证时的 macOS ARM64 系统包，可从技能根目录运行以下命令。显式清单按平台锁定 Conda 包，pip 层的依赖另行安装。
+
+```sh
+conda create -y -n bili-test-pdf --file environments/locks/latex-pdf-osx-arm64.txt
+conda run -n bili-test-pdf python -m pip install -r environments/locks/pdf-pip.txt
+conda run -n bili-test-pdf python scripts/demo.py work/tim-rebuild
+```
+
+可选的语音环境用于缺字幕时转写。
+
+```sh
+conda create -y -n bili-test-asr --file environments/locks/asr-mlx-osx-arm64.txt
+conda run -n bili-test-asr python -m pip install -r environments/locks/asr-pip.txt
+```
+
+排版测试会读取系统中文字体和 Tectonic 资源。版本相同但字体、编译资源不同时，分页也可能变化；用生成的逐页 PNG 比较实际结果。无法连接软件源时，已缓存完整 Conda 包的机器可在 create 命令加入 --offline；pip、模型和 TeX 资源有各自的缓存。
