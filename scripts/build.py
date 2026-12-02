@@ -65,13 +65,18 @@ def verify(pdf_path, spec, config):
                 block for block in page.get_text("blocks")
                 if block[6] == 0 and 42 < block[1] < 785
             ]
-            if len(blocks) < 5:
+            images = page.get_image_info()
+            # A deliberately full-page primary-source figure is not an orphan heading.
+            full_figure = bool(spec.get('allow_full_page_figures')) and any(
+                pymupdf.Rect(im['bbox']).get_area() >= page.rect.get_area() * .45
+                for im in images
+            ) and sum(len(block[4].strip()) for block in blocks) >= 50
+            if len(blocks) < 5 and not full_figure:
                 raise ValueError(f"{pdf_path.name}: page {page.number + 1} may be an orphan page")
             for block in blocks:
                 if not page.rect.contains(pymupdf.Rect(block[:4])):
                     raise ValueError(f"{pdf_path.name}: text outside page {page.number + 1}")
             gap_mm = (page.rect.height - max(block[3] for block in blocks)) * 25.4 / 72
-            images = page.get_image_info()
             if (page.number + 1 in spec["photo_pages"]) != bool(images):
                 raise ValueError(f"{pdf_path.name}: unexpected screenshot placement on page {page.number + 1}")
             for image in images:
@@ -88,6 +93,11 @@ def verify(pdf_path, spec, config):
                 query = parse_qs(uri.query)
                 if "t" not in query:
                     continue
+                # Some registered references use t for a topic or page, not video time.
+                if uri.hostname not in {"bilibili.com", "www.bilibili.com", "m.bilibili.com"} and any(
+                    item["url"] == link.get("uri") for item in config["source_links"]
+                ):
+                    continue
                 timestamp = int(query["t"][0])
                 if (
                     uri.netloc != "www.bilibili.com"
@@ -98,7 +108,11 @@ def verify(pdf_path, spec, config):
                 times.add(timestamp)
                 report["video_links"] += 1
             if page.number + 1 == spec["index_page"]:
-                expected = {chapter["seconds"] for chapter in config["chapters"]}
+                index_chapters = config.get("overview_index", config["chapters"])
+                for chapter in index_chapters:
+                    if not any(c['seconds'] == chapter['seconds'] and c['anchor'] == chapter['anchor'] for c in config['chapters']):
+                        raise ValueError('Overview index references an unknown chapter')
+                expected = {chapter["seconds"] for chapter in index_chapters}
                 if not expected <= times:
                     raise ValueError(f"{pdf_path.name}: chapter times missing from index")
             report["pages"].append({
@@ -111,6 +125,16 @@ def verify(pdf_path, spec, config):
             for chapter in config["chapters"]:
                 if destinations.get(chapter["anchor"], {}).get("page") != chapter["page"] - 1:
                     raise ValueError(f"{pdf_path.name}: chapter destination {chapter['anchor']} moved")
+                first_time = chapter.get("first_content_seconds")
+                if first_time is not None:
+                    page = pdf[chapter["page"] - 1]
+                    present = any(
+                        urlsplit(link.get("uri", "")).path == f"/video/{config['bvid']}/"
+                        and parse_qs(urlsplit(link.get("uri", "")).query).get("t") == [str(first_time)]
+                        for link in page.get_links()
+                    )
+                    if not present:
+                        raise ValueError(f"{pdf_path.name}: chapter {chapter['anchor']} heading is separated from its first content")
     return report
 
 
@@ -138,6 +162,7 @@ def main():
     parser.add_argument("episode", type=Path)
     parser.add_argument("--tectonic", default="tectonic")
     parser.add_argument("--output", type=Path, help="Defaults to EPISODE/output")
+    parser.add_argument("--discover-layout", action="store_true", help="Record initial flow-layout page counts and anchor pages; still validate links, geometry, images and render all pages")
     args = parser.parse_args()
     episode = args.episode.resolve()
     config = json.loads((episode / "episode.json").read_text())
@@ -174,7 +199,25 @@ def main():
                 (output / "last-build-error.log").write_text(run.stdout)
                 raise RuntimeError(f"Build failed; inspect {output / 'last-build-error.log'}")
             pdf_path = pdf_dir / f"{source.stem}.pdf"
-            report = verify(pdf_path, spec, config)
+            if args.discover_layout:
+                with pymupdf.open(pdf_path) as laid_out:
+                    spec["expected_pages"] = len(laid_out)
+                    spec["photo_pages"] = [p.number + 1 for p in laid_out if p.get_image_info()]
+                    if spec.get("check_chapter_destinations"):
+                        names = laid_out.resolve_names()
+                        for chapter in config["chapters"]:
+                            destination = names.get(chapter["anchor"])
+                            if not destination or destination.get("page", -1) < 0:
+                                raise ValueError(f"Missing chapter anchor: {chapter['anchor']}")
+                            chapter["page"] = destination["page"] + 1
+            try:
+                report = verify(pdf_path, spec, config)
+            except ValueError:
+                failed = output / "failed-review" / source.stem
+                failed.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(pdf_path, failed / pdf_path.name)
+                render(pdf_path, failed)
+                raise
             report["sha256"] = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
             reports.append(report)
             pages = review / source.stem
@@ -195,6 +238,8 @@ def main():
         (output / "review/validation.json").write_text(
             json.dumps(reports, ensure_ascii=False, indent=2) + "\n"
         )
+        if args.discover_layout:
+            (episode / "episode.json").write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n")
     print(f"Built {len(reports)} PDFs; review every page in {output / 'review'}")
     for report in reports:
         print(f"{report['file']}: {len(report['pages'])} pages, {report['video_links']} video links")
