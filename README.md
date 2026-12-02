@@ -1,45 +1,57 @@
-# bili-notes · B站笔记
+# bili-notes · B站访谈学习笔记
 
-把一期 B站访谈整理成带时间的原味 Markdown、详细图文 LaTeX PDF、几页精简 PDF，服务于选看、伴读和回顾。
+一场三小时的访谈，怎样回到嘉宾讲某个决定的那一分钟？`bili-notes` 把一集拆成可点击的原片时间、保留原话的文字稿，以及两种阅读节奏不同的 PDF。适合用 Codex 等支持 Agent Skills 的本地助手整理中文访谈。
 
-本仓库保存技能、编辑标准、脚本和 LaTeX 模板。大音频、账号凭据、私人工作记录和各期完整材料留在制作项目中。
+**先看一份成品**　影视飓风 TIM 回忆高中替同学拍毕业视频；胡渊鸣解释如何在显存里装下十亿个粒子。两期都附原片跳转、字幕节选、完整伴读和三页回顾。[十期案例与下载](gallery/README.md) · [TIM 伴读 PDF](gallery/BV1B5xkzPEhx/guide.pdf) · [胡渊鸣精简 PDF](gallery/BV1XmtyzKEzQ/recap.pdf)
 
-## 使用
+[![TIM 样张，左页是带原片时间的索引，右页是连续排版的访谈正文](gallery/tim-preview.jpg)](gallery/BV1B5xkzPEhx/guide.pdf)
 
-支持 Agent Skills 的工具可读取根目录 [SKILL.md](SKILL.md)，按宿主支持的方式导入整个目录；脚本、参考资料与模板需一同保留。只粘贴 SKILL.md 不会自动安装依赖。
+## 发给别人用
 
-给豆包等网页助手可先发 [WEB.md](WEB.md) 的链接和视频链接：
+在对方的项目目录执行下面的命令。安装后，在该项目打开 Codex，输入示例请求。[Codex 技能发现机制](https://developers.openai.com/codex/skills/) · [skills CLI](https://github.com/vercel-labs/skills)
 
-> 请先读取 https://raw.githubusercontent.com/bcefghj/bili-notes/main/WEB.md ，按其中标准处理这个 B站访谈：〈视频链接〉。读取相关模板与运行说明，依据你实际能获取的材料和工具推进。
-
-如果网页打不开 GitHub，可上传说明文档或技能 ZIP。附件读取、解压、执行脚本、提取视频与编译 PDF 需分别核实。**豆包网页版完整流程尚未实测，原生一键安装兼容性尚未确认。**
-
-独立运行先读 [环境与数据格式](references/runtime.md)，再读 [工作流](references/workflow.md)。环境规格在 [environments/](environments/)。内容编辑由使用技能的助手完成，`render_notes.py` 负责将已经编辑好的内容排成 LaTeX。
-
-## 当前验证范围
-
-- 来源流程已在维护者 macOS Apple Silicon 的月球大叔八期访谈项目中使用，文字稿和两类 PDF 各自独立。
-- 本分发包已通过目录、脚本、文字稿导出和版式重建检查；重建的八页伴读、三页精简稿共 11 页，与原认可成品渲染结果逐页像素一致。见 [VALIDATION.md](VALIDATION.md)。跨机器字体、字幕权限与不同 ASR 仍需单独验证。
-- MLX Whisper 需要兼容的 Apple Silicon；其他环境可接已有字幕或其他 ASR 的时间段 JSON。
-- 生成器默认一章一页、精简版三页；可以修改 LaTeX 和预期页数，页数服从内容。
-
-## 文件
-
-```text
-SKILL.md        技能入口
-WEB.md          网页助手可直接阅读的任务说明
-references/     编辑标准、运行条件、字段说明
-scripts/        媒体获取、时间稿导出、异常检查、渲染与构建
-assets/latex/   ElegantNote、共用样式、字体与许可
-environments/   通用环境规格
+```sh
+npx skills add bcefghj/bili-notes --skill bili-notes --agent codex -y
 ```
 
-PDF 构建会生成逐页预览，并检查时间链接、章节落点、截图尺寸和页面边界。结构检查不能代替视觉复核或逐句听校。
+> 用 $bili-notes 整理这场访谈：https://www.bilibili.com/video/BV1B5xkzPEhx/ 。优先使用字幕，输出带时间的原话 Markdown、图文伴读和几页回顾 PDF。把三份文件放进当前项目。
 
-## 版本与许可
+也可以把[轻量技能包](downloads/bili-notes.zip)发给别人。解压到项目的 `.agents/skills/`，最终路径应是 `.agents/skills/bili-notes/SKILL.md`。解压目录已经包含脚本、模板、参考资料和 TIM 重建输入。共享项目直接提交这个目录即可。下载校验、免 GitHub 下载入口和其他 Git 托管方式见 [分发说明](DISTRIBUTION.md)。
 
-Git 提交和标签固定技能、脚本与模板。使用时记录版本，先在单期材料上验证再升级常用版本。
+## 三种成品
 
-ElegantNote 类文件保留原始 LPPL 许可，见 [ElegantNote-License.txt](assets/latex/ElegantNote-License.txt)。其余内容暂未另行声明再分发许可。访谈截图与发言材料需保留原片来源。
+| 打开它的人想做什么 | 文件 | 在里面能找到什么 |
+|---|---|---|
+| 搜原话、摘录或自己再处理 | 全片字幕.md | 一行一个时间和发言，保留口语与重复。来源与校正范围只写在页首 |
+| 边看边查，或从某段接着看 | 图文伴读.pdf | 点目录进正文，点时间回原片；问题、经过、术语解释和关键场景放在一起 |
+| 看前挑片段，看后回忆案例 | 精简笔记.pdf | 独立选段、核心取舍和时间表。案例库中的精简稿均为三页 |
 
-格式参考：[Agent Skills](https://agentskills.io/home)。本仓库是技能来源；是否被目录服务收录、是否可在某个网页助手内安装，以对应平台实际支持为准。
+每集独立输出。文件名采用 B站发布日期、原标题和文件类型。仓库展示的字幕是短节选，制作完整一期时可从全片字幕导出 Markdown。
+
+## 先复现，再处理新片
+
+以下从仓库根目录执行。已有 Conda 的 Apple Silicon Mac 可用固定的系统依赖清单，其他平台用通用环境规格。首次安装要能访问软件源，首次运行 Tectonic 可能下载 TeX 资源。中文字体需有宋体／黑体、Noto Serif/Sans CJK SC 或思源宋体／黑体。
+
+```sh
+git clone https://github.com/bcefghj/bili-notes.git
+cd bili-notes
+conda env create -f environments/latex-pdf.yml
+conda run -n latex-pdf python scripts/demo.py work/tim-first-build
+```
+
+Apple Silicon 固定版本的安装步骤在[运行环境](references/runtime.md)。上面的演示从 TIM 的真实编辑稿、选用的四帧和四条字幕重建 11 页伴读、3 页精简稿及字幕节选，无需访问 B站或下载访谈音频。两个 PDF 在 `work/tim-first-build/tim/output/pdf/`，每一页的 PNG 在旁边的 `review/`。再次运行时选一个新目录，便于对比。[输入材料](demo/tim-inputs.zip) · [实测记录](VALIDATION.md)
+
+## 整理自己的视频
+
+1. **取发言。** 核对视频 BV、CID、时长与发布日期；有完整字幕就直接用。缺字幕才取音频转写，Apple Silicon 可用 `asr-mlx`。已有其他引擎生成的时间段也可导入。
+2. **找值得回看的时刻。** 给每章选一个明确的问题和有辨识度的例子。按这些时间取原片静帧，写图注。专业词第一次影响理解时在 PDF 就地说明。
+3. **编辑和排版。** 助手根据发言写 `notes.json`，脚本将其排成两份 LaTeX。长访谈可以连续排章，图文按实际内容换页。
+4. **交付前走一遍阅读路径。** 编译检查同片时间链接、章首页、截图宽度和页边界。打开逐页预览，实际从目录找回几个案例，再按发布日期与原标题命名。
+
+[逐步制作命令](references/workflow.md) · [输入格式与依赖](references/runtime.md) · [PDF 编辑标准](references/editorial.md) · [技能入口](SKILL.md)
+
+## 运行范围与许可
+
+本地 Codex 可以调用本机命令和读写项目文件。网页助手是否能取字幕、执行脚本、编译 LaTeX，取决于具体宿主。豆包和 WorkBuddy 的完整交付尚未通过验证。[网页助手说明](WEB.md)
+
+ElegantNote 类文件沿用 [LPPL 许可](assets/latex/ElegantNote-License.txt)。案例内原片截图、发言和平台字幕的权利归相应权利人，保留原片署名与链接。仓库其余内容沿用现有许可状态；公开访问本身不授予额外的再许可权。
